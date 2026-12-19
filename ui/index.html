@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectrum</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="side-head">
+      <span class="side-title">Folders</span>
+      <button id="add" class="btn sm">Add folder</button>
+    </div>
+    <ul id="list" class="list" aria-label="Colored folders"></ul>
+    <div id="drop" class="drop">Drop folders here to color them</div>
+    <div class="side-foot">
+      <button id="open-settings" class="btn ghost sm">Settings</button>
+      <span id="version" class="faint"></span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div id="empty" class="empty">
+      <h1>No folder selected</h1>
+      <p>Add a folder, or drop one on the window, then pick a color. The color is saved in the folder itself: it stays after a restart, and nothing runs in the background.</p>
+      <button id="add-empty" class="btn primary">Add folder</button>
+    </div>
+
+    <div id="editor" class="editor" hidden>
+      <div class="hero">
+        <img id="preview" width="96" height="96" alt="Preview of the folder with the chosen color">
+        <div class="hero-text">
+          <div id="name" class="name"></div>
+          <div id="path" class="path selectable mono"></div>
+          <div id="missing" class="warn" hidden>This folder no longer exists.</div>
+        </div>
+      </div>
+
+      <section>
+        <div class="label">Color</div>
+        <div id="swatches" class="swatches"></div>
+        <div class="code-row">
+          <span id="code-dot" class="code-dot" aria-hidden="true"></span>
+          <input id="code" class="field mono" type="text" spellcheck="false" autocomplete="off" placeholder="#3B82F6" aria-label="Color code" aria-describedby="code-hint">
+          <span id="code-hint" class="faint">Paste a hex, rgb() or hsl() color</span>
+        </div>
+      </section>
+
+      <section>
+        <div class="label">Adjust</div>
+        <div class="sliders">
+          <label class="srow"><span>Hue</span><input type="range" id="hue" min="0" max="359" step="1" class="hue"><output id="hue-v"></output></label>
+          <label class="srow"><span>Saturation</span><input type="range" id="sat" min="0" max="100" step="1" class="sat"><output id="sat-v"></output></label>
+          <label class="srow"><span>Lightness</span><input type="range" id="lig" min="4" max="96" step="1" class="lig"><output id="lig-v"></output></label>
+        </div>
+      </section>
+
+      <div class="actions">
+        <div id="status" class="status" role="status"></div>
+        <button id="reset" class="btn">Reset to default</button>
+        <button id="apply" class="btn primary">Apply</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="modal" class="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-head">
+      <h2 id="settings-title">Settings</h2>
+      <button id="close-settings" class="btn ghost sm" aria-label="Close settings">Close</button>
+    </div>
+    <div class="modal-body">
+      <section class="group">
+        <h3>About</h3>
+        <div class="kv"><span>Version</span><span id="s-version" class="mono"></span></div>
+        <div class="kv"><span>Program</span><span id="s-exe" class="mono selectable path-val"></span></div>
+        <div class="kv"><span>Updates</span>
+          <span class="inline"><button id="check" class="btn sm">Check for updates</button><span id="update" class="faint" role="status"></span></span>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3>Explorer</h3>
+        <label class="row-label"><input type="checkbox" id="menu"> Show "Color with Spectrum" in the right-click menu</label>
+        <p class="note">Windows 11 shows it under "Show more options".</p>
+      </section>
+
+      <section class="group">
+        <h3>Storage</h3>
+        <div class="kv"><span>Folder list</span><span class="path-val mono selectable" id="s-store"></span><button class="btn sm" data-reveal="store">Show</button></div>
+        <div class="kv"><span>Generated icons</span><span class="path-val mono selectable" id="s-icons"></span><button class="btn sm" data-reveal="icons">Open</button></div>
+        <div class="kv"><span>Log</span><span class="path-val mono selectable" id="s-log"></span><button class="btn sm" data-reveal="log">Show</button></div>
+        <p class="note">Colors live in each folder's own <span class="mono">desktop.ini</span>, so they keep working without Spectrum. These files let Spectrum list, change and reset them.</p>
+      </section>
+
+      <section class="group">
+        <h3>Reset</h3>
+        <div class="kv"><span>All folders</span><span class="faint">Put every folder colored by Spectrum back to its default.</span><button id="reset-all" class="btn sm danger-text">Reset all</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="banner" class="banner" hidden>
+  <span id="banner-text"></span>
+  <button id="install" class="btn sm primary">Update and restart</button>
+  <button id="later" class="btn sm ghost">Later</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

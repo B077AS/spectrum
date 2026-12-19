@@ -1,0 +1,16 @@
+{
+  "name": "spectrum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Color your Windows folders",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "node tools/make-icon.mjs && tauri icon assets/icon.png",
+    "version:set": "node tools/set-version.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  },
+  "license": "MIT"
+}

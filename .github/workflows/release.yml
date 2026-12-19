@@ -1,0 +1,81 @@
+# Release pipeline for Spectrum. Publish a GitHub release with a tag such as v0.2.0 (the leading "v" is stripped):
+#   1. the version in tauri.conf.json / Cargo.toml / package.json is set from the tag (the tag is the single source of truth),
+#   2. tauri-action builds the NSIS installer, signs the update with TAURI_SIGNING_PRIVATE_KEY, and attaches the installer,
+#      its .sig and latest.json to the release,
+#   3. a copy named Spectrum-Setup.exe (no version in the name) is attached too, so
+#      releases/latest/download/Spectrum-Setup.exe never changes.
+#
+# Installed copies update from releases/latest/download/latest.json (endpoints in tauri.conf.json).
+#
+# One-time setup:
+#   npx tauri signer generate -w spectrum.key        (keep spectrum.key private, never commit it)
+#   put the PUBLIC key in tauri.conf.json (plugins.updater.pubkey)
+#   add repository secrets TAURI_SIGNING_PRIVATE_KEY (the key file's content) and TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+#
+# Manual flow (Actions tab -> Run workflow, tag = an existing release): rebuilds and replaces the assets of that release.
+
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag (e.g. v0.2.0) to rebuild"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Set the version from the tag
+        shell: bash
+        run: node tools/set-version.mjs "$TAG"
+
+      - run: npm ci || npm install
+
+      - name: Test the engine
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build, sign and upload
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ env.TAG }}
+          releaseDraft: false
+          uploadUpdaterJson: true
+          args: --target x86_64-pc-windows-msvc
+
+      - name: Attach a stable-named installer
+        shell: bash
+        run: |
+          set -eu
+          setup=$(ls src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe | head -n1)
+          cp "$setup" Spectrum-Setup.exe
+          gh release upload "$TAG" Spectrum-Setup.exe --clobber -R "$GITHUB_REPOSITORY"
