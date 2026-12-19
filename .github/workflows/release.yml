@@ -69,7 +69,7 @@ jobs:
         with:
           tagName: ${{ env.TAG }}
           releaseDraft: false
-          uploadUpdaterJson: true
+          prerelease: ${{ github.event.release.prerelease == true }}
           args: --target x86_64-pc-windows-msvc
 
       - name: Attach a stable-named installer

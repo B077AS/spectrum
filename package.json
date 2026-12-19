@@ -4,6 +4,7 @@
   "private": true,
   "description": "Color your Windows folders",
   "scripts": {
+    "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
     "icons": "node tools/make-icon.mjs && tauri icon assets/icon.png",
