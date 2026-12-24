@@ -23,7 +23,7 @@ fn list_presets() -> Vec<presets::Preset> {
     presets::PRESETS.to_vec()
 }
 
-#[tauri::command]
+#[tauri::command(async)] // off the UI thread: checking a folder on a sleeping or network drive can take seconds
 fn list_folders() -> Vec<FolderView> {
     folder::list()
 }
@@ -44,7 +44,7 @@ fn reset_all() -> Result<(), String> {
 }
 
 /// The recolored folder as a data URL: exactly what Explorer will draw.
-#[tauri::command]
+#[tauri::command(async)]
 fn preview(tint: Tint, size: u32) -> Result<String, String> {
     let png = icons::preview_png(tint, size)?;
     Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png)))
@@ -116,10 +116,33 @@ fn set_menu_enabled(enabled: bool) -> Result<(), String> {
     }
 }
 
+/// `--disable-features` is wry's own default, repeated because setting any argument replaces it. The sandbox keeps injected DLLs
+/// out of WebView2's network process, which otherwise holds back the first page load (see `ffi::refuse_injected_code`).
+const BROWSER_ARGS: &str =
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --enable-features=NetworkServiceSandbox";
+
+/// The page's own background (`--bg` in style.css) for the current Windows theme. The window is painted with it
+/// until the page is ready; otherwise it is a white rectangle for as long as WebView2 takes to start.
+fn window_background() -> tauri::window::Color {
+    let light = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+        .and_then(|k| k.get_value::<u32, _>("AppsUseLightTheme"))
+        .map_or(true, |v| v != 0);
+    if light {
+        tauri::window::Color(0xff, 0xff, 0xff, 0xff)
+    } else {
+        tauri::window::Color(0x16, 0x16, 0x16, 0xff)
+    }
+}
+
 pub fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(code) = cli::try_run(&args) {
         std::process::exit(code);
+    }
+
+    if !ffi::refuse_injected_code() {
+        paths::log("Windows did not accept the request to refuse injected code");
     }
 
     tauri::Builder::default()
@@ -136,7 +159,14 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Pending(Mutex::new(cli::pick_arg(&args))))
-        .setup(|_app| {
+        .setup(|app| {
+            // Created here instead of from the config ("create": false), because the background depends on the theme.
+            let config = app.config().app.windows[0].clone();
+            tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+                .background_color(window_background())
+                .additional_browser_args(BROWSER_ARGS)
+                .build()?;
+
             // Keep the right-click entry pointing at this exe (it moves when the app is installed elsewhere or updated).
             // Not for development runs, which would register a debug build.
             if !cfg!(debug_assertions) {

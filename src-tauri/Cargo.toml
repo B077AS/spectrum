@@ -1,6 +1,6 @@
 [package]
 name = "spectrum"
-version = "0.1.0"
+version = "0.1.1"
 description = "Color your Windows folders"
 license = "MIT"
 authors = ["Spectrum"]

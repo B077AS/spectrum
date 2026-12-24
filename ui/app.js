@@ -334,8 +334,10 @@ async function installUpdate() {
 /* ---------- wiring ---------- */
 
 async function init() {
-  state.presets = await invoke('list_presets');
-  $('version').textContent = 'v' + (await T.app.getVersion());
+  // Asked for together, and the list is drawn as soon as it is here: nothing below has to finish first.
+  const version = T.app.getVersion().then((v) => { $('version').textContent = 'v' + v; });
+  const presets = invoke('list_presets').then((p) => { state.presets = p; });
+  const firstList = presets.then(refresh);
 
   $('add').addEventListener('click', pickFolders);
   $('add-empty').addEventListener('click', pickFolders);
@@ -386,7 +388,7 @@ async function init() {
   await T.event.listen('pick', (ev) => handlePick(ev.payload));
   window.addEventListener('focus', refresh);
 
-  await refresh();
+  await Promise.all([version, firstList]);
   const pending = await invoke('take_pending_pick');
   if (pending) handlePick(pending);
 

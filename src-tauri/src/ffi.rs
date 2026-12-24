@@ -131,6 +131,7 @@ extern "system" {
     fn WaitForSingleObject(hHandle: HANDLE, dwMilliseconds: u32) -> u32;
     fn ReleaseMutex(hMutex: HANDLE) -> i32;
     fn CloseHandle(hObject: HANDLE) -> i32;
+    fn SetProcessMitigationPolicy(MitigationPolicy: i32, lpBuffer: *const c_void, dwLength: usize) -> i32;
 }
 
 #[link(name = "shell32")]
@@ -138,6 +139,21 @@ extern "system" {
     fn SHChangeNotify(wEventId: i32, uFlags: u32, dwItem1: *const c_void, dwItem2: *const c_void);
     fn SHGetStockIconInfo(siid: i32, uFlags: u32, psii: *mut SHSTOCKICONINFO) -> i32;
     fn SHGetSetFolderCustomSettings(pfcs: *mut SHFOLDERCUSTOMSETTINGS, pszPath: *const u16, dwReadWrite: u32) -> i32;
+}
+
+/// Keep DLLs that other programs inject through global window hooks (audio effects, lighting control, overlays) out of
+/// this process: their start-up code delays the window. Call it before the first window, which is when hooks load.
+/// Best effort, lasts for the life of the process. Returns whether Windows accepted it.
+pub fn refuse_injected_code() -> bool {
+    const PROCESS_EXTENSION_POINT_DISABLE_POLICY: i32 = 6;
+    let disable_extension_points: u32 = 1;
+    unsafe {
+        SetProcessMitigationPolicy(
+            PROCESS_EXTENSION_POINT_DISABLE_POLICY,
+            &disable_extension_points as *const u32 as *const c_void,
+            std::mem::size_of::<u32>(),
+        ) != 0
+    }
 }
 
 /// NUL-terminated UTF-16 for a path or string.

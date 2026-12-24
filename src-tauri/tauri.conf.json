@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Spectrum",
   "mainBinaryName": "Spectrum",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "io.github.b077as.spectrum",
   "build": {
     "frontendDist": "../ui"
@@ -12,6 +12,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Spectrum",
         "width": 900,
         "height": 640,
